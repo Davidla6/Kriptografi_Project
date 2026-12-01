@@ -1,906 +1,218 @@
-
-/* ==================================================
-   1. GOOGLE FONT
-================================================== */
-
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
 
-
-/* ==================================================
-   2. LIGHT MODE VARIABLES
-================================================== */
-
+/* 1. Theme variables */
 :root {
     color-scheme: light;
-
-    --background-start: #e2e2e2;
-    --background-end: #c9d6ff;
-
-    --container-bg: #ffffff;
-    --text-primary: #111111;
-    --text-secondary: #333333;
-
-    --input-bg: #eeeeee;
-    --input-text: #222222;
-    --input-placeholder: #888888;
-
+    --surface: #fff;
+    --text: #111;
+    --muted: #333;
+    --input: #eee;
+    --placeholder: #666;
     --primary: #512da8;
-    --primary-hover: #452390;
+    --hover: #452390;
     --accent: #512da8;
-
-    --border-color: #cccccc;
-    --toggle-bg: #ffffff;
-    --toggle-thumb: #512da8;
-
-    --shadow: rgba(0, 0, 0, 0.35);
-
-    --transition-speed: 0.6s;
-    --theme-speed: 0.45s;
-
-    --success: #22c55e;
-    --info: #3b82f6;
-    --error: #ef4444;
+    --border: #ccc;
+    --shadow: rgba(0,0,0,.35);
+    --error: #b91c1c;
+    --success: #15803d;
+    --info: #2563eb;
+    --slide: .6s;
+    --theme: .45s;
 }
-
-
-/* ==================================================
-   3. DARK MODE VARIABLES
-================================================== */
-
 body.dark-mode {
     color-scheme: dark;
-
-    --container-bg: #1e293b;
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-
-    --input-bg: #334155;
-    --input-text: #f8fafc;
-    --input-placeholder: #94a3b8;
-
+    --surface: #1e293b;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --input: #334155;
+    --placeholder: #a8b5c7;
     --primary: #7250c9;
-    --primary-hover: #805fda;
-    --accent: #b8a1ff;
-
-    --border-color: #475569;
-    --toggle-bg: #1e293b;
-    --toggle-thumb: #7250c9;
-
-    --shadow: rgba(0, 0, 0, 0.55);
+    --hover: #805fda;
+    --accent: #c4b5fd;
+    --border: #475569;
+    --shadow: rgba(0,0,0,.55);
+    --error: #fca5a5;
+    --success: #4ade80;
+    --info: #93c5fd;
 }
-
-
-/* ==================================================
-   4. GLOBAL RESET
-================================================== */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Montserrat', sans-serif;
-}
-
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', Arial, sans-serif; }
 body {
-    position: relative;
-    isolation: isolate;
-
-    min-height: 100vh;
-    min-height: 100dvh;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 75px 16px 50px;
-
-    background: linear-gradient(
-        to right,
-        var(--background-start),
-        var(--background-end)
-    );
-
-    color: var(--text-primary);
-
-    transition: color var(--theme-speed) ease;
+    position: relative; isolation: isolate;
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 65px 16px;
+    background: linear-gradient(to right,#e2e2e2,#c9d6ff);
+    color: var(--text); transition: color var(--theme) ease;
 }
-
-/* Dark background overlay for smooth gradient transition */
-
 body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-
-    background: linear-gradient(
-        120deg,
-        #0f172a,
-        #1e1b4b
-    );
-
-    opacity: 0;
-    pointer-events: none;
-
-    transition: opacity var(--theme-speed) ease;
+    content: ''; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(120deg,#0f172a,#1e1b4b);
+    opacity: 0; pointer-events: none; transition: opacity var(--theme) ease;
 }
+body.dark-mode::before { opacity: 1; }
+button,input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1:focus { outline: none; }
 
-body.dark-mode::before {
-    opacity: 1;
-}
-
-button,
-input {
-    font: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-button:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 4px;
-}
-
-
-/* ==================================================
-   5. THEME TOGGLE
-================================================== */
-
+/* 2. Animated theme switch */
 .theme-toggle {
-    position: fixed;
-    top: 25px;
-    right: 30px;
-    z-index: 2000;
-
-    width: 76px;
-    height: 38px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-
-    border: 1px solid var(--border-color);
-    border-radius: 50px;
-
-    background: var(--toggle-bg);
-
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
-
-    transition:
-        background var(--theme-speed) ease,
-        border-color var(--theme-speed) ease,
-        box-shadow var(--theme-speed) ease,
-        transform 0.2s ease;
+    position: fixed; top: 25px; right: 30px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-around;
+    width: 76px; height: 38px; border: 1px solid var(--border); border-radius: 50px;
+    background: var(--surface); box-shadow: 0 4px 15px #0002;
+    transition: background var(--theme), border-color var(--theme), transform .2s;
 }
-
-.theme-toggle:hover {
-    transform: scale(1.06);
-}
-
-.theme-toggle:active {
-    transform: scale(0.95);
-}
-
-.theme-toggle i {
-    position: relative;
-    z-index: 2;
-
-    width: 50%;
-
-    font-size: 15px;
-    text-align: center;
-
-    transition:
-        color 0.4s ease,
-        transform 0.6s ease;
-}
-
-.sun-icon {
-    color: #ffffff;
-}
-
-.moon-icon {
-    color: #64748b;
-}
-
+.theme-toggle:hover { transform: scale(1.06); }
+.theme-toggle:active { transform: scale(.95); }
+.theme-toggle span:not(.theme-thumb) { position: relative; z-index: 2; width: 50%; text-align: center; font: 20px/1 Arial,sans-serif; transition: color .4s, transform .6s; }
+.sun-icon { color: white; }
+.moon-icon { color: #64748b; }
 .theme-thumb {
-    position: absolute;
-    top: 4px;
-    left: 4px;
-
-    width: 28px;
-    height: 28px;
-
-    border-radius: 50%;
-    background: var(--toggle-thumb);
-
-    transition:
-        transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-        background 0.4s ease;
+    position: absolute; left: 4px; top: 4px; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--primary);
+    transition: transform .45s cubic-bezier(.34,1.56,.64,1), background var(--theme);
 }
+.dark-mode .theme-thumb { transform: translateX(38px); }
+.dark-mode .sun-icon { color: #94a3b8; transform: rotate(-90deg); }
+.dark-mode .moon-icon { color: white; transform: rotate(360deg); }
 
-body.dark-mode .theme-thumb {
-    transform: translateX(38px);
-}
-
-body.dark-mode .sun-icon {
-    color: #94a3b8;
-    transform: rotate(-90deg);
-}
-
-body.dark-mode .moon-icon {
-    color: #ffffff;
-    transform: rotate(360deg);
-}
-
-
-/* ==================================================
-   6. MAIN CONTAINER
-================================================== */
-
+/* 3. Main card and four form views */
 .container {
-    position: relative;
-
-    width: 768px;
-    max-width: 100%;
-    height: 480px;
-
-    overflow: hidden;
-    border-radius: 30px;
-
-    background: var(--container-bg);
-
+    position: relative; width: 768px; max-width: 100%; height: 480px;
+    overflow: hidden; border-radius: 30px; background: var(--surface);
     box-shadow: 0 5px 15px var(--shadow);
-
-    transition:
-        background var(--theme-speed) ease,
-        box-shadow var(--theme-speed) ease;
+    transition: background var(--theme), box-shadow var(--theme);
 }
-
-.container h1 {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: center;
-}
-
-.container span {
-    font-size: 12px;
-}
-
-.container p {
-    font-size: 14px;
-    line-height: 20px;
-}
-
-
-/* ==================================================
-   7. FORM TRACK AND SLIDING ANIMATION
-================================================== */
-
-.form-track {
-    position: absolute;
-    top: 0;
-    left: 0;
-
-    width: 50%;
-    height: 100%;
-
-    z-index: 1;
-
-    transform: translateX(0);
-
-    transition:
-        transform var(--transition-speed) ease-in-out;
-}
-
-/* Register and Forgot Password move to the right */
-
-.container[data-view="register"] .form-track,
-.container[data-view="forgot"] .form-track {
-    transform: translateX(100%);
-}
-
+.container h1 { font-size: 32px; font-weight: 700; line-height: 1.2; text-align: center; }
+.container span { font-size: 12px; }
+.container p { font-size: 14px; line-height: 20px; }
+.form-track { position: absolute; inset: 0 auto 0 0; width: 50%; height: 100%; z-index: 1; transition: transform var(--slide) ease-in-out; }
+.container:not([data-view="login"]) .form-track { transform: translateX(100%); }
 .form-container {
-    position: absolute;
-    inset: 0;
-
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-
-    transition:
-        opacity 0.25s ease,
-        visibility 0s linear 0.6s;
+    position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateX(24px);
+    transition: opacity .2s ease, transform .35s ease, visibility 0s .6s;
 }
-
-/* Display the selected form */
-
+.container[data-direction="backward"] .form-container { transform: translateX(-24px); }
 .container[data-view="login"] .sign-in,
 .container[data-view="register"] .sign-up,
-.container[data-view="forgot"] .forgot-password {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-
-    z-index: 2;
-
-    transition:
-        opacity 0.3s ease 0.25s,
-        visibility 0s linear;
+.container[data-view="forgot"] .forgot-password,
+.container[data-view="reset"] .reset-password {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(0); z-index: 2;
+    transition: opacity .3s ease .25s, transform .35s ease .2s, visibility 0s;
 }
-
+/* Same-side navigation is shorter; the purple panel stays on the left. */
+.container.same-side .form-container { transition: opacity .18s ease, transform .3s ease, visibility 0s .35s; }
+.container.same-side[data-view="forgot"] .forgot-password,
+.container.same-side[data-view="reset"] .reset-password {
+    transition: opacity .3s ease .12s, transform .35s ease .08s, visibility 0s;
+}
 .form-container form {
-    height: 100%;
-    width: 100%;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-
-    padding: 0 40px;
-
-    color: var(--text-primary);
-
-    transition: color var(--theme-speed) ease;
+    width: 100%; height: 100%; padding: 0 40px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    color: var(--text); transition: color var(--theme);
 }
-
-
-/* ==================================================
-   8. INPUT FIELDS
-================================================== */
-
 .form-container input {
-    width: 100%;
-
-    margin: 8px 0;
-    padding: 10px 15px;
-
-    border: 1px solid transparent;
-    border-radius: 8px;
-
-    background: var(--input-bg);
-    color: var(--input-text);
-
-    font-size: 13px;
-
-    outline: none;
-
-    transition:
-        background var(--theme-speed) ease,
-        color var(--theme-speed) ease,
-        border-color 0.25s ease,
-        box-shadow 0.25s ease;
+    display: block; width: 100%; min-width: 0; margin: 8px 0; padding: 10px 15px;
+    border: 1px solid transparent; border-radius: 8px; background: var(--input);
+    color: var(--text); font-size: 13px; outline: none;
+    transition: background var(--theme), color var(--theme), border-color .25s, box-shadow .25s;
 }
+.form-container input::placeholder { color: var(--placeholder); transition: color var(--theme); }
+.form-container input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #7250c926; }
+.form-container input[aria-invalid="true"] { border-color: var(--error); }
+.password-field { position: relative; width: 100%; }
+.password-field input { padding-right: 44px; }
+.password-toggle { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; background: transparent; border: 0; color: var(--muted); border-radius: 5px; transition: color .25s; }
+.password-toggle:hover { color: var(--accent); }
+.password-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.form-container input::placeholder {
-    color: var(--input-placeholder);
-
-    transition: color var(--theme-speed) ease;
+/* 4. Buttons and social icons */
+.primary-button,.outline-button {
+    margin-top: 10px; padding: 10px 45px; border: 1px solid transparent; border-radius: 8px;
+    background: var(--primary); color: white; font-size: 12px; font-weight: 600; letter-spacing: .5px;
+    text-transform: uppercase; transition: background .25s, transform .2s, box-shadow .25s;
 }
+.primary-button:hover { background: var(--hover); transform: translateY(-2px); box-shadow: 0 5px 12px #512da840; }
+.primary-button:active,.outline-button:active { transform: scale(.96); }
+.outline-button { background: transparent; border-color: white; }
+.outline-button:hover { background: #ffffff26; }
+.outline-button:focus-visible { outline-color: white; }
+.text-button { margin: 15px 0 10px; background: transparent; border: 0; font-size: 13px; color: var(--muted); text-align: center; transition: color .3s, transform .2s; }
+.text-button:hover { color: var(--accent); }
+.text-button:active { transform: scale(.96); }
+.social-icons { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 20px 0; }
+.social-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; transition: background .3s, color .3s, border-color .3s, transform .3s; }
+.social-icon:hover { background: var(--primary); color: white; border-color: var(--primary); transform: translateY(-3px); }
+.social-icon i { display: none; }
+.icons-ready .social-icon i { display: inline-block; }
+.icons-ready .social-fallback { display: none; }
+.social-fallback { font-weight: 600; }
 
-.form-container input:focus {
-    border-color: var(--accent);
+/* 5. Forgot and reset password views */
+.recovery-form h1 { font-size: 28px; }
+.reset-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 13px; border-radius: 50%; background: #7250c91f; color: var(--accent); transition: color var(--theme); }
+.reset-icon svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.form-description { margin: 12px 0; text-align: center; color: var(--muted); transition: color var(--theme); }
+.recovery-form .primary-button { padding: 10px 25px; }
+.recovery-form .demo-note { font-size: 11px; color: var(--muted); text-align: center; }
+.reset-password .form-description { margin: 8px 0 3px; }
+.reset-password .reset-account { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 5px; text-align: center; max-height: 40px; overflow: auto; }
+.reset-password .text-button { margin: 13px 0 0; font-size: 12px; }
+.reset-password .field-error { width: 100%; min-height: 18px; font-size: 11px; line-height: 16px; color: var(--error); text-align: center; }
 
-    box-shadow: 0 0 0 3px rgba(114, 80, 201, 0.15);
-}
-
-
-/* ==================================================
-   9. MAIN BUTTONS
-================================================== */
-
-.primary-button,
-.outline-button {
-    margin-top: 10px;
-
-    padding: 10px 45px;
-
-    border: 1px solid transparent;
-    border-radius: 8px;
-
-    background: var(--primary);
-    color: #ffffff;
-
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-
-    text-transform: uppercase;
-
-    transition:
-        background 0.25s ease,
-        transform 0.2s ease,
-        box-shadow 0.25s ease;
-}
-
-.primary-button:hover {
-    background: var(--primary-hover);
-
-    transform: translateY(-2px);
-
-    box-shadow: 0 5px 12px rgba(81, 45, 168, 0.25);
-}
-
-.primary-button:active,
-.outline-button:active {
-    transform: scale(0.96);
-}
-
-.outline-button {
-    background: transparent;
-    border-color: #ffffff;
-}
-
-.outline-button:hover {
-    background: rgba(255, 255, 255, 0.15);
-}
-
-.outline-button:focus-visible {
-    outline-color: #ffffff;
-}
-
-
-/* ==================================================
-   10. TEXT BUTTONS
-================================================== */
-
-.text-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-
-    margin: 15px 0 10px;
-
-    background: transparent;
-    border: none;
-
-    font-size: 13px;
-    color: var(--text-secondary);
-
-    transition:
-        color 0.3s ease,
-        transform 0.2s ease;
-}
-
-.text-button:hover {
-    color: var(--accent);
-}
-
-.text-button:active {
-    transform: scale(0.96);
-}
-
-
-/* ==================================================
-   11. SOCIAL ICONS
-================================================== */
-
-.social-icons {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-
-    margin: 20px 0;
-}
-
-.social-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 40px;
-    height: 40px;
-
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-
-    background: transparent;
-    color: var(--text-secondary);
-
-    font-size: 13px;
-
-    transition:
-        background 0.3s ease,
-        color 0.3s ease,
-        border-color 0.3s ease,
-        transform 0.3s ease;
-}
-
-.social-icon:hover {
-    color: #ffffff;
-
-    background: var(--primary);
-    border-color: var(--primary);
-
-    transform: translateY(-3px);
-}
-
-.social-icon:active {
-    transform: scale(0.95);
-}
-
-
-/* ==================================================
-   12. FORGOT PASSWORD DESIGN
-================================================== */
-
-.forgot-password h1 {
-    font-size: 28px;
-}
-
-.reset-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 65px;
-    height: 65px;
-
-    margin-bottom: 20px;
-
-    border-radius: 50%;
-
-    background: rgba(114, 80, 201, 0.12);
-    color: var(--accent);
-
-    font-size: 26px;
-
-    transition:
-        background var(--theme-speed) ease,
-        color var(--theme-speed) ease;
-}
-
-.form-description {
-    margin: 15px 0;
-
-    text-align: center;
-
-    color: var(--text-secondary);
-
-    transition: color var(--theme-speed) ease;
-}
-
-.forgot-password .primary-button {
-    padding-left: 25px;
-    padding-right: 25px;
-}
-
-
-/* ==================================================
-   13. ANIMATED PURPLE PANEL
-================================================== */
-
+/* 6. Moving purple panel */
 .toggle-container {
-    position: absolute;
-
-    top: 0;
-    left: 50%;
-
-    width: 50%;
-    height: 100%;
-
-    overflow: hidden;
-    isolation: isolate;
-
-    border-radius: 150px 0 0 100px;
-
-    background: linear-gradient(
-        to right,
-        #5c6bc0,
-        #512da8
-    );
-
-    background-size: 200% 100%;
-    background-position: right center;
-
-    color: #ffffff;
-
-    z-index: 10;
-
-    transform: translateX(0);
-
-    transition:
-        transform var(--transition-speed) ease-in-out,
-        border-radius var(--transition-speed) ease-in-out,
-        background-position var(--transition-speed) ease-in-out;
+    position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; isolation: isolate;
+    border-radius: 150px 0 0 100px; color: white; z-index: 10;
+    background: linear-gradient(to right,#5c6bc0,#512da8); background-size: 200% 100%; background-position: right center;
+    transition: transform var(--slide) ease-in-out, border-radius var(--slide) ease-in-out, background-position var(--slide) ease-in-out;
 }
-
-/* Dark mode purple gradient */
-
-.toggle-container::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-
-    background: linear-gradient(
-        to right,
-        #4338ca,
-        #4c1d95
-    );
-
-    opacity: 0;
-
-    transition: opacity var(--theme-speed) ease;
-}
-
-body.dark-mode .toggle-container::before {
-    opacity: 1;
-}
-
-/* Purple panel moves to the left */
-
-.container[data-view="register"] .toggle-container,
-.container[data-view="forgot"] .toggle-container {
-    transform: translateX(-100%);
-
-    border-radius: 0 150px 100px 0;
-
-    background-position: left center;
-}
-
-
-/* ==================================================
-   14. PANEL CONTENT TRANSITIONS
-================================================== */
-
-.toggle-panel {
-    position: absolute;
-    inset: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-
-    padding: 0 30px;
-
-    text-align: center;
-
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-
-    transform: translateX(-60%);
-
-    transition:
-        transform var(--transition-speed) ease-in-out,
-        opacity 0.25s ease,
-        visibility 0s linear 0.6s;
-}
-
-.panel-login {
-    transform: translateX(60%);
-}
-
-.toggle-panel p {
-    margin: 20px 0;
-    letter-spacing: 0.3px;
-}
-
+.toggle-container::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to right,#4338ca,#4c1d95); opacity: 0; transition: opacity var(--theme); }
+.dark-mode .toggle-container::before { opacity: 1; }
+.container:not([data-view="login"]) .toggle-container { transform: translateX(-100%); border-radius: 0 150px 100px 0; background-position: left center; }
+.toggle-panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 30px; text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-60%); transition: transform var(--slide) ease-in-out, opacity .25s, visibility 0s .6s; }
+.panel-login { transform: translateX(60%); }
+.toggle-panel p { margin: 20px 0; letter-spacing: .3px; }
 .container[data-view="login"] .panel-login,
 .container[data-view="register"] .panel-register,
-.container[data-view="forgot"] .panel-forgot {
-    transform: translateX(0);
+.container[data-view="forgot"] .panel-forgot,
+.container[data-view="reset"] .panel-reset { transform: translateX(0); opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--slide) ease-in-out, opacity .3s .2s, visibility 0s; }
+.container.same-side .toggle-panel { transform: translateX(-12px); }
+.container.same-side[data-view="forgot"] .panel-forgot,
+.container.same-side[data-view="reset"] .panel-reset { transform: translateX(0); transition: transform .35s ease, opacity .3s .12s, visibility 0s; }
 
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+/* 7. Animated notification */
+.toast { position: fixed; right: 25px; bottom: 25px; z-index: 30; display: flex; align-items: center; gap: 15px; width: 360px; max-width: calc(100% - 50px); padding: 18px; border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 5px 25px #0003; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(30px); transition: opacity .35s, transform .35s, visibility 0s .35s, background var(--theme); }
+.toast.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
+.toast-icon { font-size: 23px; color: var(--success); font-weight: 700; }
+.toast.error { border-left-color: var(--error); }.toast.error .toast-icon { color: var(--error); }
+.toast.info { border-left-color: var(--info); }.toast.info .toast-icon { color: var(--info); }
+.toast-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-content strong { display: block; font-size: 14px; margin-bottom: 5px; }
+.toast-content p { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.toast-close { background: transparent; border: 0; color: var(--muted); font-size: 22px; }
 
-    transition:
-        transform var(--transition-speed) ease-in-out,
-        opacity 0.3s ease 0.2s,
-        visibility 0s linear;
-}
-
-
-/* ==================================================
-   15. ANIMATED TOAST NOTIFICATION
-================================================== */
-
-.toast {
-    position: fixed;
-
-    right: 25px;
-    bottom: 25px;
-
-    z-index: 3000;
-
-    display: flex;
-    align-items: center;
-    gap: 15px;
-
-    width: 360px;
-    max-width: calc(100% - 50px);
-
-    padding: 18px;
-
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--success);
-    border-radius: 12px;
-
-    background: var(--container-bg);
-    color: var(--text-primary);
-
-    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
-
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-
-    transform: translateY(30px);
-
-    transition:
-        opacity 0.35s ease,
-        transform 0.35s ease,
-        visibility 0s linear 0.35s,
-        background var(--theme-speed) ease;
-}
-
-.toast.show {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-
-    transform: translateY(0);
-
-    transition-delay: 0s;
-}
-
-.toast > i {
-    color: var(--success);
-    font-size: 23px;
-}
-
-.toast.info {
-    border-left-color: var(--info);
-}
-
-.toast.info > i {
-    color: var(--info);
-}
-
-.toast.error {
-    border-left-color: var(--error);
-}
-
-.toast.error > i {
-    color: var(--error);
-}
-
-.toast-content {
-    flex: 1;
-}
-
-.toast-content strong {
-    display: block;
-    font-size: 14px;
-    margin-bottom: 5px;
-}
-
-.toast-content p {
-    font-size: 12px;
-    line-height: 1.6;
-
-    color: var(--text-secondary);
-}
-
-.toast-close {
-    border: none;
-    background: transparent;
-
-    color: var(--text-secondary);
-
-    font-size: 17px;
-}
-
-
-/* ==================================================
-   16. RESPONSIVE MOBILE DESIGN
-================================================== */
-
+/* 8. Mobile layout and motion accessibility */
 @media (max-width: 680px) {
-
-    body {
-        padding: 75px 15px 30px;
-    }
-
-    .container {
-        width: 420px;
-        height: 680px;
-        border-radius: 25px;
-    }
-
-    .container h1 {
-        font-size: 27px;
-    }
-
-    .form-track {
-        width: 100%;
-        height: 65%;
-    }
-
-    .container[data-view="register"] .form-track,
-    .container[data-view="forgot"] .form-track {
-        transform: translateX(0);
-    }
-
-    .form-container {
-        transform: translateX(15px);
-    }
-
-    .container[data-view="login"] .sign-in,
-    .container[data-view="register"] .sign-up,
-    .container[data-view="forgot"] .forgot-password {
-        transform: translateX(0);
-
-        transition:
-            transform 0.45s ease,
-            opacity 0.3s ease 0.15s,
-            visibility 0s linear;
-    }
-
-    .form-container form {
-        padding: 15px 30px;
-    }
-
-    .toggle-container {
-        top: 65%;
-        left: 0;
-
-        width: 100%;
-        height: 35%;
-
-        border-radius: 80px 80px 0 0;
-    }
-
-    .container[data-view="register"] .toggle-container,
-    .container[data-view="forgot"] .toggle-container {
-        transform: translateX(0);
-
-        border-radius: 40px 40px 0 0;
-    }
-
-    .toggle-panel {
-        padding: 20px 25px;
-    }
-
-    .toggle-panel p {
-        margin: 12px 0;
-        font-size: 13px;
-    }
-
-    .theme-toggle {
-        top: 18px;
-        right: 18px;
-    }
-
-    .toast {
-        right: 15px;
-        bottom: 15px;
-        max-width: calc(100% - 30px);
-    }
+    body { padding: 75px 15px 30px; }
+    .container { width: 420px; height: 680px; border-radius: 25px; }
+    .container h1 { font-size: 27px; }
+    .form-track { width: 100%; height: 65%; }
+    .container:not([data-view="login"]) .form-track { transform: none; }
+    .form-container form { padding: 12px 30px; }
+    .toggle-container { top: 65%; left: 0; width: 100%; height: 35%; border-radius: 80px 80px 0 0; }
+    .container:not([data-view="login"]) .toggle-container { transform: none; border-radius: 40px 40px 0 0; }
+    .toggle-panel { padding: 20px 25px; }
+    .toggle-panel p { margin: 12px 0; font-size: 13px; }
+    .theme-toggle { top: 18px; right: 18px; }
+    .toast { right: 15px; bottom: 15px; max-width: calc(100% - 30px); }
 }
-
-
-/* ==================================================
-   17. REDUCED MOTION ACCESSIBILITY
-================================================== */
-
+@media (max-width: 360px) {
+    .form-container form { padding: 10px 18px; }
+    .container h1 { font-size: 24px; }
+}
 @media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-        transition-delay: 0ms !important;
-    }
-
+    *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }
