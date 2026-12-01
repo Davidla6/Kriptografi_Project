@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Autentikasi - Kriptografi</title>
+</head>
+<body>
+
+    <main>
+        <!-- BAGIAN LOGIN -->
+        <section id="login-section">
+            <h2>Login</h2>
+            <form id="loginForm" action="/login" method="POST">
+                <div>
+                    <label for="login-username">Username atau Email:</label><br>
+                    <input type="text" id="login-username" name="username" required autocomplete="username">
+                </div>
+                <br>
+                <div>
+                    <label for="login-password">Password:</label><br>
+                    <input type="password" id="login-password" name="password" required autocomplete="current-password">
+                </div>
+                <br>
+                <button type="submit">Masuk</button>
+            </form>
+        </section>
+
+        <hr>
+
+        <!-- BAGIAN REGISTER -->
+        <section id="register-section">
+            <h2>Register</h2>
+            <form id="registerForm" action="/register" method="POST">
+                <div>
+                    <label for="reg-fullname">Nama Lengkap:</label><br>
+                    <input type="text" id="reg-fullname" name="fullname" required>
+                </div>
+                <br>
+                <div>
+                    <label for="reg-username">Username:</label><br>
+                    <input type="text" id="reg-username" name="username" required autocomplete="username">
+                </div>
+                <br>
+                <div>
+                    <label for="reg-email">Email:</label><br>
+                    <input type="email" id="reg-email" name="email" required autocomplete="email">
+                </div>
+                <br>
+                <div>
+                    <label for="reg-password">Password:</label><br>
+                    <input type="password" id="reg-password" name="password" minlength="8" required autocomplete="new-password">
+                </div>
+                <br>
+                <div>
+                    <label for="reg-confirm-password">Konfirmasi Password:</label><br>
+                    <input type="password" id="reg-confirm-password" name="confirm_password" minlength="8" required autocomplete="new-password">
+                </div>
+                <br>
+                <button type="submit">Daftar</button>
+            </form>
+        </section>
+    </main>
+
+</body>
+</html>
