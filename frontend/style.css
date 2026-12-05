@@ -194,6 +194,178 @@ h1:focus { outline: none; }
 .toast-content p { font-size: 12px; line-height: 1.6; color: var(--muted); }
 .toast-close { background: transparent; border: 0; color: var(--muted); font-size: 22px; }
 
+
+/* ==================================================
+   V4.0 - AUTHENTICATED SESSION INDICATOR
+================================================== */
+
+.session-bar {
+    position: fixed;
+
+    top: 25px;
+    left: 30px;
+
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    max-width: calc(100% - 160px);
+
+    padding: 7px 8px 7px 15px;
+
+    border: 1px solid var(--border);
+    border-radius: 50px;
+
+    background: var(--surface);
+    color: var(--text);
+
+    box-shadow: 0 4px 15px #0002;
+
+    animation: sessionAppear 0.4s ease;
+
+    transition:
+        background var(--theme),
+        color var(--theme),
+        border-color var(--theme);
+}
+
+.session-bar[hidden] {
+    display: none;
+}
+
+.session-details {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.session-indicator {
+    width: 9px;
+    height: 9px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: var(--success);
+
+    box-shadow: 0 0 8px var(--success);
+}
+
+#sessionName {
+    font-size: 12px;
+    font-weight: 600;
+
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.logout-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    gap: 6px;
+
+    padding: 8px 13px;
+
+    border: none;
+    border-radius: 30px;
+
+    background: var(--primary);
+    color: white;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    transition:
+        background 0.25s ease,
+        transform 0.2s ease;
+}
+
+.logout-button:hover {
+    background: var(--hover);
+}
+
+.logout-button:active {
+    transform: scale(0.95);
+}
+
+
+/* ==================================================
+   V4.0 - API LOADING STATE
+================================================== */
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.container[aria-busy="true"] {
+    cursor: progress;
+}
+
+
+/* ==================================================
+   V4.0 - SESSION ANIMATION
+================================================== */
+
+@keyframes sessionAppear {
+
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+/* ==================================================
+   V4.0 - RESPONSIVE SESSION INDICATOR
+================================================== */
+
+@media (max-width: 680px) {
+
+    .session-bar {
+        top: 18px;
+        left: 15px;
+
+        max-width: calc(100% - 115px);
+
+        gap: 7px;
+        padding: 5px 6px 5px 10px;
+    }
+
+    #sessionName {
+        font-size: 10px;
+    }
+
+    .logout-button {
+        font-size: 10px;
+        padding: 7px 10px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .session-bar {
+        animation: none;
+    }
+
+}
+
 /* 8. Mobile layout and motion accessibility */
 @media (max-width: 680px) {
     body { padding: 75px 15px 30px; }

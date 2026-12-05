@@ -4,10 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Modern Animated Login V3.0</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
+    <!-- AUTHENTICATED SESSION -->
+    <div class="session-bar" id="sessionBar" hidden>
+
+        <div class="session-details">
+
+            <span class="session-indicator"></span>
+
+            <span id="sessionName" role="status">
+                Signed in
+            </span>
+
+        </div>
+
+        <button type="button"
+            class="logout-button"
+            id="logoutButton">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+            Sign Out
+
+        </button>
+
+    </div>
+
     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false">
         <span class="theme-thumb"></span><span class="sun-icon" aria-hidden="true">☀</span><span class="moon-icon" aria-hidden="true">☾</span>
     </button>
@@ -65,7 +91,10 @@
                     <input type="email" id="forgotEmail" placeholder="Email" aria-label="Email" autocomplete="email" required>
                     <button type="submit" class="primary-button">Continue</button>
                     <button type="button" class="text-button" data-view-target="login">← Back to Sign In</button>
-                    <p class="demo-note">Demo only · No email will be sent.</p>
+                    <p class="demo-note">
+                        Local demo only · Use dummy accounts.
+                        No email verification.
+                    </p>
                 </form>
             </section>
 
@@ -117,6 +146,9 @@
         <div class="toast-content"><strong id="toastTitle"></strong><p id="toastMessage"></p></div>
         <button type="button" class="toast-close" id="toastClose" aria-label="Close notification">×</button>
     </div>
-    <script src="script.js"></script>
+
+    <script src="/assets/script.js"></script>
+    <script src="/assets/auth.js"></script>
+    
 </body>
 </html>
