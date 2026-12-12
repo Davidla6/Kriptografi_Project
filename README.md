@@ -451,3 +451,86 @@ The original animated login interface was
 inspired by AsmrProg's Modern Login project:
 
 https://github.com/AsmrProg-YT/Modern-Login
+
+## 16. ECDSA Algorithm Foundation
+
+This project includes an independent demonstration
+of passwordless authentication using the Elliptic
+Curve Digital Signature Algorithm (ECDSA).
+
+This module is developed for Case Study No. 5
+and Assignment 4 of the Cryptography course.
+
+### 16.1 Cryptographic Specifications
+
+| Component | Specification |
+|---|---|
+| Digital Signature Algorithm | ECDSA |
+| Elliptic Curve | NIST P-256 / secp256r1 |
+| Hash Algorithm | SHA-256 |
+| Challenge Nonce | 256 bits |
+| Challenge Expiration | 60 seconds |
+| Challenge Usage | Single attempt |
+| Python Library | cryptography |
+
+### 16.2 Installation
+
+Activate the virtual environment:
+
+    .\.venv\Scripts\Activate.ps1
+
+Install the required dependencies:
+
+    python -m pip install -r requirements.txt
+
+### 16.3 Running the Algorithm Demo
+
+Run the following command (can be done on terminal):
+
+    python ecdsa_demo.py
+
+Alternatively, open ecdsa_demo.py in Visual Studio
+Code and select Run Python File.
+
+XAMPP and the Flask server are not required
+to execute this demonstration.
+
+### 16.4 Authentication Workflow
+
+1. Generate an ECDSA private and public key pair.
+2. Generate a random server challenge.
+3. Sign the challenge using the private key.
+4. Verify the signature using the public key.
+5. Accept or reject the authentication request.
+
+### 16.5 Automated Testing Scenarios
+
+| Scenario | Expected Result |
+|---|---|
+| Valid signature | Access Granted |
+| Replay attack | Access Denied |
+| Incorrect private key | Access Denied |
+| Modified challenge | Access Denied |
+| Expired challenge | Access Denied |
+
+Expected summary:
+
+    Total: 5/5 tests passed
+
+### 16.6 Development Scope
+
+The ECDSA demonstration operates independently
+from the existing authentication website.
+
+The existing password-based login, dashboard,
+database, and Scrypt hashing features remain
+unchanged.
+
+Full passwordless authentication integration
+will be implemented in a subsequent phase.
+
+This demonstration simulates client and server
+operations within a single Python process.
+
+It is intended for educational purposes and
+is not a production authentication protocol.
