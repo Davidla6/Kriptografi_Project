@@ -1,6 +1,7 @@
 import hashlib
 import re
 import secrets
+import time
 
 import pymysql
 
@@ -82,6 +83,76 @@ def hash_token(token):
     return hashlib.sha256(
         token.encode("utf-8")
     ).hexdigest()
+
+
+def get_authenticated_user(include_hash=False):
+
+    user_id = session.get("user_id")
+    auth_version = session.get("auth_version")
+
+    if not user_id:
+        return None
+
+    columns = (
+        "id, name, email, password_hash, auth_version, updated_at"
+        if include_hash
+        else "id, name, email, auth_version"
+    )
+
+    with transaction() as cursor:
+        cursor.execute(f"""
+            SELECT {columns}
+            FROM users
+            WHERE id = %s
+            LIMIT 1
+        """, (user_id,))
+        user = cursor.fetchone()
+
+    if not user or user["auth_version"] != auth_version:
+        session.clear()
+        return None
+
+    return user
+
+
+def parse_hash_metadata(password_hash):
+
+    parts = password_hash.split("$", 2)
+    header = parts[0] if len(parts) > 0 else "unknown"
+    salt = parts[1] if len(parts) > 1 else ""
+    digest = parts[2] if len(parts) > 2 else ""
+
+    header_parts = header.split(":")
+    method = header_parts[0] if header_parts else "unknown"
+    params = {}
+
+    if method == "scrypt" and len(header_parts) >= 4:
+        params = {
+            "n": header_parts[1],
+            "r": header_parts[2],
+            "p": header_parts[3]
+        }
+
+    salt_preview = (
+        f"{salt[:4]}... ({len(salt)} char)"
+        if len(salt) >= 4
+        else f"{len(salt)} char"
+    )
+    digest_preview = (
+        f"{digest[:10]}...{digest[-6:]}"
+        if len(digest) > 16
+        else digest
+    )
+
+    return {
+        "algorithm": method.upper(),
+        "method_header": header,
+        "params": params,
+        "salt_length": len(salt),
+        "digest_length": len(digest),
+        "salt_preview": salt_preview,
+        "masked_hash": f"{header}${salt[:4]}...${digest_preview}"
+    }
 
 
 # ==================================================
@@ -543,4 +614,177 @@ def logout():
 
     return success(
         "You have signed out successfully."
+    )
+
+
+# ==================================================
+# 9. HASH SECURITY & DIAGNOSTICS
+# ==================================================
+
+@auth_api.get("/hash-info")
+def hash_info():
+
+    user = get_authenticated_user(include_hash=True)
+
+    if not user:
+        return failure(
+            "Authentication required.",
+            401
+        )
+
+    metadata = parse_hash_metadata(user["password_hash"])
+    updated_at = user.get("updated_at")
+    metadata["updated_at"] = (
+        updated_at.isoformat() if updated_at else None
+    )
+
+    return success(
+        "Hash metadata loaded.",
+        hash_info=metadata
+    )
+
+
+@auth_api.post("/verify-password")
+def verify_password():
+
+    user = get_authenticated_user(include_hash=True)
+
+    if not user:
+        return failure(
+            "Authentication required.",
+            401
+        )
+
+    data = get_payload()
+    password = get_string(data, "password")
+
+    if not password or len(password) > 128:
+        return failure(
+            "Password harus diisi (maksimal 128 karakter)."
+        )
+
+    start = time.perf_counter()
+    is_valid = check_password_hash(
+        user["password_hash"],
+        password
+    )
+    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+
+    return success(
+        "Password cocok dengan hash tersimpan."
+        if is_valid
+        else "Password tidak cocok dengan hash tersimpan.",
+        valid=is_valid,
+        elapsed_ms=elapsed_ms
+    )
+
+
+@auth_api.post("/hash-demo")
+def hash_demo():
+
+    user = get_authenticated_user(include_hash=False)
+
+    if not user:
+        return failure(
+            "Authentication required.",
+            401
+        )
+
+    data = get_payload()
+    sample = get_string(data, "sample")
+
+    if not sample or len(sample) > 128:
+        return failure(
+            "Teks simulasi harus 1 sampai 128 karakter."
+        )
+
+    start_scrypt = time.perf_counter()
+    scrypt_hash = generate_password_hash(
+        sample,
+        method="scrypt"
+    )
+    scrypt_ms = round((time.perf_counter() - start_scrypt) * 1000, 2)
+
+    start_sha = time.perf_counter()
+    sha256_hash = hashlib.sha256(
+        sample.encode("utf-8")
+    ).hexdigest()
+    sha256_ms = round((time.perf_counter() - start_sha) * 1000, 3)
+
+    return success(
+        "Simulasi hash berhasil dibuat.",
+        scrypt_hash=scrypt_hash,
+        scrypt_ms=scrypt_ms,
+        sha256_hash=sha256_hash,
+        sha256_ms=sha256_ms
+    )
+
+
+@auth_api.post("/change-password")
+def change_password():
+
+    user = get_authenticated_user(include_hash=True)
+
+    if not user:
+        return failure(
+            "Authentication required.",
+            401
+        )
+
+    data = get_payload()
+    current_password = get_string(data, "current_password")
+    new_password = get_string(data, "new_password")
+    confirm_password = get_string(data, "confirm_password")
+
+    if not current_password or not check_password_hash(
+        user["password_hash"],
+        current_password
+    ):
+        return failure(
+            "Password saat ini salah.",
+            401
+        )
+
+    if not valid_password(new_password):
+        return failure(
+            "Password baru harus 8 sampai 128 karakter."
+        )
+
+    if new_password != confirm_password:
+        return failure(
+            "Konfirmasi password baru tidak cocok."
+        )
+
+    if current_password == new_password:
+        return failure(
+            "Password baru harus berbeda dari password saat ini."
+        )
+
+    new_hash = generate_password_hash(
+        new_password,
+        method="scrypt"
+    )
+
+    with transaction() as cursor:
+        cursor.execute("""
+            UPDATE users
+            SET
+                password_hash = %s,
+                auth_version = auth_version + 1
+            WHERE id = %s
+        """, (new_hash, user["id"]))
+
+        cursor.execute("""
+            SELECT auth_version
+            FROM users
+            WHERE id = %s
+            LIMIT 1
+        """, (user["id"],))
+        updated = cursor.fetchone()
+
+    if updated:
+        session["auth_version"] = updated["auth_version"]
+
+    return success(
+        "Password berhasil diperbarui dengan salt & hash Scrypt baru."
     )
