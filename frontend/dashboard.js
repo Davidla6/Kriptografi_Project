@@ -90,8 +90,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             section.classList.toggle('hidden', section.id !== `view-${viewName}`);
         });
 
+        stopLogPolling();
+
         if (viewName === 'security') {
             loadHashInfo();
+        } else if (viewName === 'activity') {
+            loadActivityLogs();
+            startLogPolling();
         }
     }
 
@@ -248,6 +253,110 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         } catch (error) {
             showFeedback(changePassResult, 'Terjadi kesalahan jaringan.', false);
+        }
+    });
+
+    // 10. Log Aktivitas & Monitoring Serangan (GET /api/activity-logs)
+    const logFilterSelect = document.getElementById('logFilterSelect');
+    const logAutoRefresh = document.getElementById('logAutoRefresh');
+    const refreshLogsBtn = document.getElementById('refreshLogsBtn');
+    const activityLogBody = document.getElementById('activityLogBody');
+    const logTotalCount = document.getElementById('logTotalCount');
+    const logWarningCount = document.getElementById('logWarningCount');
+    const logAlertCount = document.getElementById('logAlertCount');
+    let logPollTimer = null;
+
+    function createCell(text, className) {
+        const td = document.createElement('td');
+        if (className) td.className = className;
+        td.textContent = text;
+        return td;
+    }
+
+    async function loadActivityLogs() {
+        const filter = logFilterSelect.value || 'all';
+        try {
+            const response = await fetch(`/api/activity-logs?filter=${encodeURIComponent(filter)}&limit=50`, {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                return;
+            }
+
+            const stats = result.stats || {};
+            logTotalCount.textContent = stats.total ?? 0;
+            logWarningCount.textContent = stats.warnings ?? 0;
+            logAlertCount.textContent = stats.alerts ?? 0;
+
+            activityLogBody.innerHTML = '';
+            const logs = result.logs || [];
+
+            if (logs.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 6;
+                td.className = 'empty-log';
+                td.textContent = 'Belum ada log aktivitas untuk filter ini.';
+                tr.appendChild(td);
+                activityLogBody.appendChild(tr);
+                return;
+            }
+
+            logs.forEach((item) => {
+                const tr = document.createElement('tr');
+
+                const timeText = item.created_at
+                    ? new Date(item.created_at).toLocaleString('id-ID')
+                    : '-';
+                tr.appendChild(createCell(timeText));
+
+                const sevTd = document.createElement('td');
+                const badge = document.createElement('span');
+                const sev = (item.severity || 'INFO').toLowerCase();
+                badge.className = `severity-badge severity-${sev}`;
+                badge.textContent = item.severity || 'INFO';
+                sevTd.appendChild(badge);
+                tr.appendChild(sevTd);
+
+                tr.appendChild(createCell(item.event_type || '-', 'mono'));
+                tr.appendChild(createCell(item.actor_email || '-'));
+                tr.appendChild(createCell(item.ip_address || '-', 'mono'));
+                tr.appendChild(createCell(item.details || '-'));
+
+                activityLogBody.appendChild(tr);
+            });
+        } catch (error) {
+            console.error('Gagal memuat log aktivitas:', error);
+        }
+    }
+
+    function startLogPolling() {
+        stopLogPolling();
+        if (logAutoRefresh.checked) {
+            logPollTimer = setInterval(loadActivityLogs, 5000);
+        }
+    }
+
+    function stopLogPolling() {
+        if (logPollTimer) {
+            clearInterval(logPollTimer);
+            logPollTimer = null;
+        }
+    }
+
+    logFilterSelect.addEventListener('change', loadActivityLogs);
+    refreshLogsBtn.addEventListener('click', loadActivityLogs);
+    logAutoRefresh.addEventListener('change', () => {
+        if (logAutoRefresh.checked) {
+            loadActivityLogs();
+            startLogPolling();
+        } else {
+            stopLogPolling();
         }
     });
 });

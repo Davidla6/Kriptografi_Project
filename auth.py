@@ -85,6 +85,111 @@ def hash_token(token):
     ).hexdigest()
 
 
+SUSPICIOUS_PATTERN = re.compile(
+    r"(\bunion\s+select\b|\bor\s+1\s*=\s*1\b|<\s*script\b|\bdrop\s+table\b|--|/\*|\.\./)",
+    re.IGNORECASE
+)
+
+
+def get_client_ip():
+
+    return (request.remote_addr or "unknown")[:45]
+
+
+def get_user_agent():
+
+    return (request.headers.get("User-Agent") or "unknown")[:255]
+
+
+def has_suspicious_payload(*values):
+
+    return any(
+        isinstance(v, str) and SUSPICIOUS_PATTERN.search(v) is not None
+        for v in values
+    )
+
+
+def log_activity(
+    event_type,
+    details,
+    severity="INFO",
+    user_id=None,
+    actor_email=None
+):
+
+    try:
+        with transaction() as cursor:
+            cursor.execute("""
+                INSERT INTO activity_logs (
+                    user_id,
+                    actor_email,
+                    event_type,
+                    severity,
+                    ip_address,
+                    user_agent,
+                    details
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """, (
+                user_id,
+                actor_email[:254] if actor_email else None,
+                event_type[:64],
+                severity if severity in ("INFO", "WARNING", "ALERT") else "INFO",
+                get_client_ip(),
+                get_user_agent(),
+                details[:500]
+            ))
+    except Exception as error:
+        print(f"[ACTIVITY_LOG] Failed to record log: {error}")
+
+
+def record_failed_login(email, user_id=None, suspicious=False):
+
+    ip_addr = get_client_ip()
+
+    if suspicious:
+        log_activity(
+            "SUSPICIOUS_PAYLOAD",
+            f"Terdeteksi pola payload mencurigakan (potensi SQLi/XSS) pada login untuk '{email or '-'}'.",
+            severity="ALERT",
+            user_id=user_id,
+            actor_email=email or None
+        )
+        return
+
+    recent_failures = 0
+    try:
+        with transaction() as cursor:
+            cursor.execute("""
+                SELECT COUNT(*) AS total
+                FROM activity_logs
+                WHERE ip_address = %s
+                  AND event_type IN ('LOGIN_FAILED', 'BRUTE_FORCE_SUSPECT')
+                  AND created_at >= (NOW() - INTERVAL 5 MINUTE)
+            """, (ip_addr,))
+            row = cursor.fetchone()
+            recent_failures = int(row["total"]) if row else 0
+    except Exception:
+        recent_failures = 0
+
+    if recent_failures >= 2:
+        log_activity(
+            "BRUTE_FORCE_SUSPECT",
+            f"Potensi serangan brute-force: {recent_failures + 1}x percobaan login gagal dalam 5 menit (target: {email or '-'}).",
+            severity="ALERT",
+            user_id=user_id,
+            actor_email=email or None
+        )
+    else:
+        log_activity(
+            "LOGIN_FAILED",
+            f"Percobaan login gagal untuk email '{email or '-'}'.",
+            severity="WARNING",
+            user_id=user_id,
+            actor_email=email or None
+        )
+
+
 def get_authenticated_user(include_hash=False):
 
     user_id = session.get("user_id")
@@ -175,6 +280,14 @@ def register():
 
     # Server-side validation
 
+    if has_suspicious_payload(name, email):
+        log_activity(
+            "SUSPICIOUS_PAYLOAD",
+            f"Terdeteksi pola payload mencurigakan saat registrasi (email: '{email or '-'}').",
+            severity="ALERT",
+            actor_email=email or None
+        )
+
     if not name or len(name) > 100:
 
         return failure(
@@ -233,6 +346,13 @@ def register():
         raise
 
 
+    log_activity(
+        "REGISTER",
+        f"Akun baru '{name}' ({email}) berhasil didaftarkan.",
+        severity="INFO",
+        actor_email=email
+    )
+
     return success(
         "Account created successfully.",
         name=name,
@@ -255,6 +375,12 @@ def login():
 
     password = get_string(data, "password")
 
+
+    if has_suspicious_payload(email, password):
+        record_failed_login(email, suspicious=True)
+        return failure(
+            "Please enter a valid email address."
+        )
 
     if not valid_email(email):
 
@@ -297,6 +423,10 @@ def login():
         user["password_hash"],
         password
     ):
+        record_failed_login(
+            email,
+            user_id=user["id"] if user else None
+        )
 
         return failure(
             "Incorrect email or password.",
@@ -313,6 +443,14 @@ def login():
     session["user_id"] = user["id"]
 
     session["auth_version"] = user["auth_version"]
+
+    log_activity(
+        "LOGIN_SUCCESS",
+        f"Login berhasil untuk akun {user['email']}.",
+        severity="INFO",
+        user_id=user["id"],
+        actor_email=user["email"]
+    )
 
 
     return success(
@@ -371,6 +509,12 @@ def forgot_password():
 
 
         if not user:
+            log_activity(
+                "PASSWORD_RESET_REQUEST",
+                f"Permintaan reset password untuk email tidak terdaftar '{email}'.",
+                severity="WARNING",
+                actor_email=email
+            )
 
             return failure(
                 "Email is not registered.",
@@ -413,6 +557,14 @@ def forgot_password():
     # LOCAL DEMO ONLY:
     # Returning this token directly does not prove
     # ownership of the registered email.
+
+    log_activity(
+        "PASSWORD_RESET_REQUEST",
+        f"Token reset password dibuat untuk {user['email']}.",
+        severity="INFO",
+        user_id=user["id"],
+        actor_email=user["email"]
+    )
 
     return success(
         "Registered demo email found.",
@@ -495,6 +647,11 @@ def reset_password():
 
 
         if not reset_request:
+            log_activity(
+                "PASSWORD_RESET_FAILED",
+                "Percobaan reset password menggunakan token tidak valid atau kedaluwarsa.",
+                severity="WARNING"
+            )
 
             return failure(
                 "Reset request expired or invalid. "
@@ -535,6 +692,12 @@ def reset_password():
 
     session.clear()
 
+    log_activity(
+        "PASSWORD_RESET_SUCCESS",
+        "Password berhasil di-reset menggunakan token reset.",
+        severity="INFO",
+        user_id=reset_request["user_id"]
+    )
 
     return success(
         "Password updated successfully."
@@ -610,6 +773,15 @@ def check_session():
 @auth_api.post("/logout")
 def logout():
 
+    user_id = session.get("user_id")
+    if user_id:
+        log_activity(
+            "LOGOUT",
+            "Pengguna keluar dari sesi.",
+            severity="INFO",
+            user_id=user_id
+        )
+
     session.clear()
 
     return success(
@@ -669,6 +841,14 @@ def verify_password():
         password
     )
     elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+
+    log_activity(
+        "VERIFY_HASH_SUCCESS" if is_valid else "VERIFY_HASH_FAILED",
+        f"Uji verifikasi hash password {'berhasil' if is_valid else 'gagal'} ({elapsed_ms} ms).",
+        severity="INFO" if is_valid else "WARNING",
+        user_id=user["id"],
+        actor_email=user["email"]
+    )
 
     return success(
         "Password cocok dengan hash tersimpan."
@@ -740,6 +920,13 @@ def change_password():
         user["password_hash"],
         current_password
     ):
+        log_activity(
+            "PASSWORD_CHANGE_FAILED",
+            "Percobaan ganti password gagal karena password saat ini salah.",
+            severity="WARNING",
+            user_id=user["id"],
+            actor_email=user["email"]
+        )
         return failure(
             "Password saat ini salah.",
             401
@@ -785,6 +972,104 @@ def change_password():
     if updated:
         session["auth_version"] = updated["auth_version"]
 
+    log_activity(
+        "PASSWORD_CHANGED",
+        "Password akun diperbarui dengan salt & hash Scrypt baru.",
+        severity="INFO",
+        user_id=user["id"],
+        actor_email=user["email"]
+    )
+
     return success(
         "Password berhasil diperbarui dengan salt & hash Scrypt baru."
+    )
+
+
+# ==================================================
+# 10. ACTIVITY LOG & ATTACK MONITORING
+# ==================================================
+
+@auth_api.get("/activity-logs")
+def get_activity_logs():
+
+    user = get_authenticated_user(include_hash=False)
+
+    if not user:
+        return failure(
+            "Authentication required.",
+            401
+        )
+
+    filter_mode = (request.args.get("filter") or "all").strip().lower()
+    try:
+        limit = int(request.args.get("limit", "50"))
+    except ValueError:
+        limit = 50
+    limit = max(1, min(limit, 100))
+
+    where_clause = ""
+    params = []
+
+    if filter_mode == "alerts":
+        where_clause = "WHERE severity IN ('WARNING', 'ALERT')"
+    elif filter_mode == "mine":
+        where_clause = "WHERE (user_id = %s OR actor_email = %s)"
+        params.extend([user["id"], user["email"]])
+
+    with transaction() as cursor:
+        cursor.execute(f"""
+            SELECT
+                id,
+                user_id,
+                actor_email,
+                event_type,
+                severity,
+                ip_address,
+                user_agent,
+                details,
+                created_at
+            FROM activity_logs
+            {where_clause}
+            ORDER BY id DESC
+            LIMIT %s
+        """, (*params, limit))
+        rows = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN severity = 'ALERT' THEN 1 ELSE 0 END) AS alerts,
+                SUM(CASE WHEN severity = 'WARNING' THEN 1 ELSE 0 END) AS warnings,
+                SUM(CASE WHEN severity = 'INFO' THEN 1 ELSE 0 END) AS info
+            FROM activity_logs
+        """)
+        stats_row = cursor.fetchone() or {}
+
+    logs = [
+        {
+            "id": row["id"],
+            "event_type": row["event_type"],
+            "severity": row["severity"],
+            "actor_email": row["actor_email"] or "-",
+            "ip_address": row["ip_address"],
+            "user_agent": row["user_agent"],
+            "details": row["details"],
+            "created_at": (
+                row["created_at"].isoformat()
+                if row["created_at"]
+                else None
+            )
+        }
+        for row in rows
+    ]
+
+    return success(
+        "Activity logs loaded.",
+        logs=logs,
+        stats={
+            "total": int(stats_row.get("total") or 0),
+            "alerts": int(stats_row.get("alerts") or 0),
+            "warnings": int(stats_row.get("warnings") or 0),
+            "info": int(stats_row.get("info") or 0)
+        }
     )

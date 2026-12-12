@@ -188,9 +188,60 @@
 
             <!-- View: Log Aktivitas -->
             <div id="view-activity" class="view-section hidden">
+                <section class="cards-grid">
+                    <div class="card">
+                        <h3>Total Aktivitas</h3>
+                        <p id="logTotalCount">0</p>
+                    </div>
+                    <div class="card">
+                        <h3>Peringatan (Warning)</h3>
+                        <p id="logWarningCount" class="status-warning">0</p>
+                    </div>
+                    <div class="card">
+                        <h3>Deteksi Serangan (Alert)</h3>
+                        <p id="logAlertCount" class="status-alert">0</p>
+                    </div>
+                </section>
+
                 <section class="profile-section">
-                    <h2>Log Aktivitas</h2>
-                    <p class="section-desc">Fitur riwayat log aktivitas login & perubahan keamanan belum diaktifkan pada versi ini.</p>
+                    <div class="log-header">
+                        <div>
+                            <h2>Monitoring Log Aktivitas & Keamanan</h2>
+                            <p class="section-desc">Memantau aktivitas login, perubahan password, uji hash, serta deteksi serangan (brute-force & payload mencurigakan).</p>
+                        </div>
+                        <div class="log-controls">
+                            <select id="logFilterSelect" class="log-select" aria-label="Filter log aktivitas">
+                                <option value="all">Semua Aktivitas</option>
+                                <option value="alerts">Serangan & Peringatan</option>
+                                <option value="mine">Aktivitas Akun Saya</option>
+                            </select>
+                            <label class="auto-refresh-label">
+                                <input type="checkbox" id="logAutoRefresh" checked>
+                                Auto-refresh (5d)
+                            </label>
+                            <button type="button" id="refreshLogsBtn" class="btn-primary">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="log-table">
+                            <thead>
+                                <tr>
+                                    <th>Waktu</th>
+                                    <th>Level</th>
+                                    <th>Event</th>
+                                    <th>Akun / Target</th>
+                                    <th>IP</th>
+                                    <th>Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activityLogBody">
+                                <tr>
+                                    <td colspan="6" class="empty-log">Memuat log aktivitas...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
             </div>
         </main>

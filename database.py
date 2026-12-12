@@ -175,12 +175,62 @@ def initialize_database():
               COLLATE=utf8mb4_unicode_ci
         """)
 
+
+        # ------------------------------------------
+        # ACTIVITY LOGS TABLE
+        # ------------------------------------------
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS activity_logs (
+
+                id BIGINT UNSIGNED AUTO_INCREMENT,
+
+                user_id INT UNSIGNED NULL,
+
+                actor_email VARCHAR(254) NULL,
+
+                event_type VARCHAR(64) NOT NULL,
+
+                severity ENUM('INFO', 'WARNING', 'ALERT')
+                    NOT NULL DEFAULT 'INFO',
+
+                ip_address VARCHAR(45) NOT NULL,
+
+                user_agent VARCHAR(255) NOT NULL,
+
+                details VARCHAR(500) NOT NULL,
+
+                created_at TIMESTAMP
+                    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                PRIMARY KEY (id),
+
+                INDEX idx_activity_created (created_at),
+
+                INDEX idx_activity_user (user_id),
+
+                INDEX idx_activity_severity (severity),
+
+                INDEX idx_activity_ip_time (ip_address, created_at),
+
+                CONSTRAINT fk_activity_user
+                    FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE SET NULL
+
+            ) ENGINE=InnoDB
+              DEFAULT CHARSET=utf8mb4
+              COLLATE=utf8mb4_unicode_ci
+        """)
+
     print("[DATABASE] Table users is ready.")
 
     print(
         "[DATABASE] Table password_reset_requests "
         "is ready."
     )
+
+    print("[DATABASE] Table activity_logs is ready.")
 
 
 # ==================================================

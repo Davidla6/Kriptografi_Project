@@ -11,7 +11,7 @@ from database import (
     check_database
 )
 
-from auth import auth_api
+from auth import auth_api, log_activity
 
 
 # ==================================================
@@ -79,6 +79,11 @@ def restrict_access():
         "127.0.0.1",
         "::1"
     ):
+        log_activity(
+            "SUSPICIOUS_REQUEST",
+            f"Akses non-lokal diblokir dari {request.remote_addr} ke {request.path}.",
+            severity="ALERT"
+        )
 
         return jsonify({
             "success": False,
@@ -97,6 +102,11 @@ def restrict_access():
             )
 
             if origin and origin != expected_origin:
+                log_activity(
+                    "SUSPICIOUS_REQUEST",
+                    f"Origin tidak valid ({origin}) diblokir pada {request.path}.",
+                    severity="ALERT"
+                )
 
                 return jsonify({
                     "success": False,
