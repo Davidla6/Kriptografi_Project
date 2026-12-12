@@ -1,18 +1,20 @@
 # Kriptografi Project
 
-## Modern Authentication System V4.0
+## Modern Authentication System V4.1
 
-A local full-stack authentication application using HTML,
+A local full-stack authentication and user dashboard application using HTML,
 CSS, JavaScript, Python Flask, and MariaDB through XAMPP.
 
 This project is designed for educational purposes,
 particularly authentication systems, password hashing,
-database integration, and cryptography.
+session protection, database integration, and cryptography.
 
 ## 1. Features
 
 - User registration
 - Login and logout
+- Authenticated user dashboard (`dashboard.html`)
+- Automatic session protection and redirect
 - Duplicate email validation
 - Password hashing using Scrypt
 - Local demo password recovery
@@ -20,7 +22,7 @@ database integration, and cryptography.
 - Temporary reset tokens
 - Session management
 - Animated page transitions
-- Dark and light mode
+- Dark and light mode (persisted across sessions)
 - Automatic database initialization
 - Automatic database table creation
 - Individual local database configuration
@@ -45,7 +47,10 @@ database integration, and cryptography.
     │   ├── index.html
     │   ├── style.css
     │   ├── script.js
-    │   └── auth.js
+    │   ├── auth.js
+    │   ├── dashboard.html
+    │   ├── dashboard.css
+    │   └── dashboard.js
     ├── app.py
     ├── auth.py
     ├── database.py
@@ -57,10 +62,11 @@ database integration, and cryptography.
 
 Note:
 
-- The .env file is optional for default configurations.
-- The .env file is not included in GitHub.
-- The .venv folder is generated locally.
-- The .venv folder is not included in GitHub.
+- All static assets inside `frontend/` are served via `/assets/...` by Flask.
+- The `.env` file is optional for default configurations.
+- The `.env` file is not included in GitHub.
+- The `.venv` folder is generated locally.
+- The `.venv` folder is not included in GitHub.
 
 ## 4. Requirements
 
@@ -111,7 +117,7 @@ In Visual Studio Code:
 
 1. Press Ctrl + Shift + P.
 2. Search for Python: Select Interpreter.
-3. Select the interpreter inside .venv.
+3. Select the interpreter inside `.venv`.
 
 ## 6. XAMPP Configuration
 
@@ -153,20 +159,20 @@ If the port is different, follow the next steps.
 
 ### 7.2 Create Local Environment File
 
-Copy the .env.example file into a new file
-named .env in the project root directory.
+Copy the `.env.example` file into a new file
+named `.env` in the project root directory.
 
 Using Windows PowerShell:
 
     Copy-Item .env.example .env
 
-Alternatively, create the .env file manually
+Alternatively, create the `.env` file manually
 using Visual Studio Code.
 
 ### 7.3 Configure Your Local Port
 
 For example, if your MySQL port is 3308,
-edit the .env file:
+edit the `.env` file:
 
     DB_PORT=3308
     DB_USER=root
@@ -193,7 +199,7 @@ the required data operations.
 The application reads configuration in
 the following order:
 
-1. Local .env file.
+1. Local `.env` file.
 2. System environment variables.
 3. Default application configuration.
 
@@ -202,11 +208,11 @@ without modifying the shared Python source code.
 
 ### 7.5 Important Configuration Rules
 
-- Do not change the default port in database.py.
-- Do not commit the .env file to GitHub.
+- Do not change the default port in `database.py`.
+- Do not commit the `.env` file to GitHub.
 - Do not share personal database passwords.
-- Do not upload the .venv folder.
-- Use .env.example as the configuration template.
+- Do not upload the `.venv` folder.
+- Use `.env.example` as the configuration template.
 
 ## 8. Running the Application
 
@@ -226,29 +232,32 @@ Run:
 
 Alternatively:
 
-1. Open app.py.
-2. Ensure the .venv interpreter is selected.
+1. Open `app.py`.
+2. Ensure the `.venv` interpreter is selected.
 3. Click the dropdown beside the Run button.
-4. Select Run Python File.
+4. Select **Run Python File**.
 
 The application will start automatically.
 
-Do not run database.py or auth.py directly.
+Do not run `database.py` or `auth.py` directly.
 
-Do not use Live Server or Live Preview to run
+Do not use Code Runner (`Run Code`), Live Server, or Live Preview to run
 the full-stack application.
 
 ### 8.3 Open the Application
 
     http://127.0.0.1:5000
 
+After signing in successfully, you will be automatically
+redirected to the User Dashboard (`http://127.0.0.1:5000/dashboard.html`).
+
 ### 8.4 Stop the Application
 
-Press Ctrl + C in the Python terminal.
+Press `Ctrl + C` in the Python terminal.
 
 ## 9. Automatic Database Initialization
 
-When app.py is executed, the application will:
+When `app.py` is executed, the application will:
 
 1. Read the local database configuration.
 2. Connect to the XAMPP database server.
@@ -277,7 +286,8 @@ local database on their own computer.
 
 | Service | URL |
 |---|---|
-| Main Application | http://127.0.0.1:5000 |
+| Login & Registration Page | http://127.0.0.1:5000 |
+| User Dashboard (Protected) | http://127.0.0.1:5000/dashboard.html |
 | Backend Health Check | http://127.0.0.1:5000/api/health |
 | phpMyAdmin | http://localhost/phpmyadmin/ |
 
@@ -304,15 +314,15 @@ After completing the first-time setup:
 
        git pull
 
-2. If requirements.txt has changed:
+2. If `requirements.txt` has changed:
 
        python -m pip install -r requirements.txt
 
 3. Start MySQL in XAMPP.
 
-4. Open app.py in Visual Studio Code.
+4. Open `app.py` in Visual Studio Code.
 
-5. Select Run Python File.
+5. Select **Run Python File**.
 
 6. Open the application:
 
@@ -341,8 +351,8 @@ Solutions:
 1. Open XAMPP Control Panel.
 2. Start MySQL.
 3. Check the active MySQL port.
-4. Create or edit the .env file.
-5. Set DB_PORT to the correct value.
+4. Create or edit the `.env` file.
+5. Set `DB_PORT` to the correct value.
 6. Restart the Python application.
 
 For example:
@@ -352,30 +362,36 @@ For example:
 ### 13.2 Access Denied Error 1045
 
 Check the database username and password
-inside your local .env file.
+inside your local `.env` file.
 
     DB_USER=root
     DB_PASSWORD=
 
 Use the credentials configured on your device.
 
-### 13.3 Missing Python Module
+### 13.3 Missing Python Module or `NameError`
 
 Example:
 
     ModuleNotFoundError
 
-Activate the virtual environment and run:
+or
 
-    python -m pip install -r requirements.txt
+    NameError: name 'pymysql' is not defined
 
-Make sure Visual Studio Code uses the
-correct .venv Python interpreter.
+Causes & Solutions:
+
+- Make sure you run `app.py` using **Run Python File** (not Code Runner on highlighted text).
+- Activate the virtual environment and run:
+
+      python -m pip install -r requirements.txt
+
+- Make sure Visual Studio Code uses the correct `.venv` Python interpreter.
 
 ### 13.4 Flask Port Already in Use
 
 Stop any previous Flask server process
-using port 5000 before running app.py again.
+using port 5000 before running `app.py` again.
 
 ### 13.5 Website Cannot Connect to Backend
 
@@ -385,21 +401,28 @@ Make sure the application is accessed from:
 
 Do not use Live Server or Live Preview.
 
-### 13.6 Database Not Visible in phpMyAdmin
+### 13.6 Dashboard Redirects Back to Login
+
+If opening `/dashboard.html` automatically redirects you to `/`:
+
+- Your session has expired (default timeout is 30 minutes) or you are not logged in.
+- Restarting `app.py` generates a new `SECRET_KEY`, which invalidates previous session cookies—simply sign in again.
+
+### 13.7 Database Not Visible in phpMyAdmin
 
 1. Make sure Apache and MySQL are running.
-2. Make sure app.py initialized the database.
+2. Make sure `app.py` initialized the database.
 3. Refresh phpMyAdmin.
 4. Check whether phpMyAdmin is connected
    to the correct MySQL instance and port.
 
-### 13.7 Configuration Changes Not Applied
+### 13.8 Configuration Changes Not Applied
 
-After modifying the .env file:
+After modifying the `.env` file:
 
 1. Stop the running Python application.
-2. Save the .env file.
-3. Run app.py again.
+2. Save the `.env` file.
+3. Run `app.py` again.
 
 Environment configuration is loaded at startup.
 

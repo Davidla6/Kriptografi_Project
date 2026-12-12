@@ -121,6 +121,12 @@ def index():
     return app.send_static_file("index.html")
 
 
+@app.get("/dashboard.html")
+def dashboard():
+
+    return app.send_static_file("dashboard.html")
+
+
 # ==================================================
 # 6. SYSTEM HEALTH CHECK
 # ==================================================

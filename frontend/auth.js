@@ -1,7 +1,7 @@
 'use strict';
 
 /* ==================================================
-   1. AUTHENTICATION ELEMENTS
+1. AUTHENTICATION ELEMENTS
 ================================================== */
 
 const sessionBar = $('sessionBar');
@@ -12,7 +12,7 @@ const logoutButton = $('logoutButton');
 
 
 /* ==================================================
-   2. API REQUEST HELPER
+2. API REQUEST HELPER
 ================================================== */
 
 async function apiRequest(
@@ -99,7 +99,7 @@ async function apiRequest(
 
 
 /* ==================================================
-   3. REQUEST LOADING STATE
+3. REQUEST LOADING STATE
 ================================================== */
 
 function setRequestState(pending) {
@@ -160,7 +160,7 @@ async function runAuth(operation) {
 
 
 /* ==================================================
-   4. LOGIN SESSION DISPLAY
+4. LOGIN SESSION DISPLAY
 ================================================== */
 
 function setSession(user) {
@@ -192,7 +192,12 @@ async function restoreSession() {
             'session'
         );
 
-        setSession(result.user);
+        if (result.user) {
+            window.location.href = '/dashboard.html';
+            return;
+        }
+
+        setSession(null);
 
     });
 
@@ -200,7 +205,7 @@ async function restoreSession() {
 
 
 /* ==================================================
-   5. REGISTER
+5. REGISTER
 ================================================== */
 
 registerForm.addEventListener(
@@ -300,7 +305,7 @@ registerForm.addEventListener(
 
 
 /* ==================================================
-   6. LOGIN
+6. LOGIN
 ================================================== */
 
 loginForm.addEventListener(
@@ -372,11 +377,6 @@ loginForm.addEventListener(
             );
 
 
-            // Display authenticated session.
-
-            setSession(result.user);
-
-
             loginPassword.value = '';
 
             maskPasswords();
@@ -390,6 +390,10 @@ loginForm.addEventListener(
 
             );
 
+            setTimeout(() => {
+                window.location.href = '/dashboard.html';
+            }, 600);
+
         });
 
     }
@@ -397,7 +401,7 @@ loginForm.addEventListener(
 
 
 /* ==================================================
-   7. FORGOT PASSWORD
+7. FORGOT PASSWORD
 ================================================== */
 
 forgotForm.addEventListener(
@@ -490,7 +494,7 @@ forgotForm.addEventListener(
 
 
 /* ==================================================
-   8. RESET PASSWORD
+8. RESET PASSWORD
 ================================================== */
 
 resetForm.addEventListener(
@@ -617,7 +621,7 @@ resetForm.addEventListener(
 
 
 /* ==================================================
-   9. LOGOUT
+9. LOGOUT
 ================================================== */
 
 logoutButton.addEventListener(
@@ -665,7 +669,7 @@ logoutButton.addEventListener(
 
 
 /* ==================================================
-   10. INITIAL APPLICATION STATE
+10. INITIAL APPLICATION STATE
 ================================================== */
 
 restoreSession();
